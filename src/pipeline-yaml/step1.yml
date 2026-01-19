@@ -1,0 +1,47 @@
+# Pipeline starter
+
+trigger:
+- main
+
+pool:
+  vmImage: ubuntu-latest
+
+steps:
+- checkout: self
+  persistCredentials: true
+
+
+- script: |
+    # Check if the current step is step 1
+    if [ -f currentstep.txt ]; then
+      currentstep=$(cat currentstep.txt)
+      if [ $currentstep -ne 1 ]; then
+        echo "This is not step 1, exiting" >&2
+        exit -1
+      fi
+    else
+      echo currentstep.txt does not exist, exiting >&2
+      exit -1
+    fi
+  displayName: 'Check if the current step is step 1'
+
+- script: |
+    sed -i '/^- main/d' src/pipeline-yaml/step1.yml
+    sed -i 's/^trigger:$/trigger: none/g' src/pipeline-yaml/step1.yml
+  displayName: 'Disable step1.yml trigger'
+
+- script: |
+    sed -i 's/^trigger: none$/trigger:\n- main/g' src/pipeline-yaml/step2.yml
+  displayName: 'Enable step2.yml trigger'
+
+- script: |
+    echo "Here is some work done by a colleague of yours" >> work_from_colleague.txt
+  displayName: 'Perform work by a colleague'
+
+- script: |
+     git config user.name "Koos van Strien"
+     git config user.email "koos.van.strien@wortell.nl"
+     git add .
+     git commit -m "Updated current step"
+     git push origin HEAD:main
+  displayName: 'Commit changes back to the repository'

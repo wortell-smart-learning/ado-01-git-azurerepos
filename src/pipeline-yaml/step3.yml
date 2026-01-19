@@ -1,0 +1,45 @@
+# Pipeline starter
+
+trigger: none
+
+pool:
+  vmImage: ubuntu-latest
+
+steps:
+- checkout: self
+  persistCredentials: true
+
+- script: |
+    if [ -f currentstep.txt ]; then
+      currentstep=$(cat currentstep.txt)
+      if [ $currentstep -ne 3 ]; then
+        echo "This is not step 3, exiting" >&2
+        exit -1
+      fi
+    else
+      echo currentstep.txt does not exist, exiting >&2
+      exit -1
+    fi
+  displayName: 'Check if the current step is step 3'
+
+- script: |
+    sed -i '/^- main/d' src/pipeline-yaml/step3.yml
+    sed -i 's/^trigger:$/trigger: none/g' src/pipeline-yaml/step3.yml
+  displayName: 'Disable step3.yml trigger'
+
+- script: |
+    sed -i 's/get_products/get_all_products/g' apiconnector.py
+  displayName: 'Renamed get_products to get_all_products'
+
+- script: |
+     git config user.name "Koos van Strien"
+     git config user.email "koos.van.strien@wortell.nl"
+     git add .
+     git commit -m "Developed very sophisticated API connector"
+     git push origin HEAD:main
+  displayName: 'Commit changes back to the repository'
+
+
+- script: |
+    sed -i 's/^trigger: none$/trigger:\n- main/g' src/pipeline-yaml/build-pipeline.yml
+  displayName: 'Enable build-pipeline.yml trigger'

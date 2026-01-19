@@ -1,0 +1,50 @@
+# Pipeline starter
+
+trigger: none
+
+pool:
+  vmImage: ubuntu-latest
+
+steps:
+- checkout: self
+  persistCredentials: true
+
+- script: |
+    if [ -f currentstep.txt ]; then
+      currentstep=$(cat currentstep.txt)
+      if [ $currentstep -ne 2 ]; then
+        echo "This is not step 2, exiting" >&2
+        exit -1
+      fi
+    else
+      echo currentstep.txt does not exist, exiting >&2
+      exit -1
+    fi
+  displayName: 'Check if the current step is step 2'
+
+- script: |
+    sed -i '/^- main/d' src/pipeline-yaml/step2.yml
+    sed -i 's/^trigger:$/trigger: none/g' src/pipeline-yaml/step2.yml
+  displayName: 'Disable step2.yml trigger'
+
+- script: |
+    sed -i 's/^trigger: none$/trigger:\n- main/g' src/pipeline-yaml/step3.yml
+  displayName: 'Enable step3.yml trigger'
+
+- script: |
+    echo "Here is even more work done by a colleague of yours" >> work_from_colleague.txt
+  displayName: 'Perform work by a colleague'
+
+- script: |
+    echo "import requests" > apiconnector.py
+    echo "def get_products():" >> apiconnector.py
+    echo "  return ['my', 'products']" >> apiconnector.py
+  displayName: 'Added a new API connector'
+
+- script: |
+     git config user.name "Koos van Strien"
+     git config user.email "koos.van.strien@wortell.nl"
+     git add .
+     git commit -m "Colleague has done even more work"
+     git push origin HEAD:main
+  displayName: 'Commit changes back to the repository'

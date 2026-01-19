@@ -1,0 +1,33 @@
+# Build Pipeline for SQL Database
+
+trigger:
+- main
+
+pool:
+  name: Azure Pipelines
+  vmImage: windows-latest
+
+variables:
+  BuildConfiguration: 'Release'
+
+steps:
+- task: VSBuild@1
+  displayName: 'Build Data Warehouse'
+  inputs:
+    solution: src/sqldatabase/DW/DW/DW.sqlproj
+    configuration: '$(BuildConfiguration)'
+
+- task: CopyFiles@2
+  displayName: 'Copy Files to: $(Build.ArtifactStagingDirectory)'
+  inputs:
+    SourceFolder: 'src/sqldatabase/DW/DW/bin/$(BuildConfiguration)'
+    TargetFolder: '$(Build.ArtifactStagingDirectory)'
+    Contents: '**'
+
+- task: PublishBuildArtifacts@1
+  displayName: 'Publish Artifact: SQLDW'
+  inputs:
+    ArtifactName: SQLDW
+    PathtoPublish: $(Build.ArtifactStagingDirectory)
+    TargetPath: 'SQLDW'
+    publishLocation: Container
